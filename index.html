@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>2D Meta Blueprint</title>
+    <style>
+        body {
+            margin: 0; display: flex; height: 100vh; background: #333; font-family: sans-serif;
+        }
+        /* 左側：コードエディタ */
+        #editor-area {
+            width: 300px; background: #1e1e1e; color: #d4d4d4;
+            display: flex; flex-direction: column; padding: 10px;
+            border-right: 2px solid #555;
+        }
+        textarea {
+            flex: 1; background: #252526; color: #ce9178; border: none;
+            resize: none; padding: 10px; font-family: monospace; font-size: 14px; outline: none;
+        }
+        button {
+            padding: 10px; margin-top: 10px; background: #0e639c; color: white;
+            border: none; cursor: pointer; font-weight: bold;
+        }
+        button:hover { background: #1177bb; }
+        
+        /* 右側：キャンバス */
+        #canvas-area {
+            flex: 1; display: flex; justify-content: center; align-items: center;
+            background-image: radial-gradient(#444 1px, #333 1px);
+            background-size: 20px 20px; /* グリッド背景 */
+        }
+        canvas {
+            background: white; box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="editor-area">
+        <h3 style="margin:0 0 10px 0; color:#fff;">Blueprint Editor</h3>
+        <textarea id="code" spellcheck="false">
+<!-- ここに設計図を書く -->
+<rect x="50" y="50" w="200" h="100" color="blue">
+<circle x="300" y="100" r="50" color="red">
+<rect x="50" y="200" w="300" h="20" color="green">
+<text x="50" y="260" size="30" color="black" text="Hello 2D World!">
+</textarea>
+        <button onclick="render()">▶ GENERATE (2D)</button>
+    </div>
+
+    <div id="canvas-area">
+        <canvas id="myCanvas" width="600" height="400"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('myCanvas');
+        const ctx = canvas.getContext('2d');
+        const codeArea = document.getElementById('code');
+
+        function render() {
+            // 1. 画面クリア
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. コード解析
+            const lines = codeArea.value.split('\n');
+            
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line.startsWith('<')) return;
+
+                // 属性を抽出する簡易パーサー
+                const getAttr = (name, defaultVal) => {
+                    const regex = new RegExp(`${name}="([^"]+)"`);
+                    const match = line.match(regex);
+                    return match ? match[1] : defaultVal;
+                };
+
+                const x = parseInt(getAttr('x', 0));
+                const y = parseInt(getAttr('y', 0));
+                const color = getAttr('color', 'black');
+
+                ctx.fillStyle = color;
+                ctx.strokeStyle = color;
+
+                // 形状ごとの描画
+                if (line.startsWith('<rect')) {
+                    const w = parseInt(getAttr('w', 50));
+                    const h = parseInt(getAttr('h', 50));
+                    ctx.fillRect(x, y, w, h);
+                } 
+                else if (line.startsWith('<circle')) {
+                    const r = parseInt(getAttr('r', 30));
+                    ctx.beginPath();
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                else if (line.startsWith('<text')) {
+                    const size = getAttr('size', '20');
+                    const text = getAttr('text', 'Text');
+                    ctx.font = `${size}px sans-serif`;
+                    ctx.fillText(text, x, y);
+                }
+            });
+        }
+
+        // 初期実行
+        render();
+        
+        // リアルタイム反映したい場合はここを有効化
+        // codeArea.addEventListener('input', render);
+    </script>
+</body>
+</html>
